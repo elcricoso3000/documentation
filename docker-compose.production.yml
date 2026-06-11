@@ -1,0 +1,54 @@
+name: paxapos-documentation
+
+services:
+    documentation:
+        image: yoalevilar/paxapos-docs:latest
+        container_name: paxapos-documentation
+        restart: unless-stopped
+
+        environment:
+            BRAND_NAME: PaxaPOS
+            SYSTEM_URL: beta.paxapos.com
+            COMPANY_NAME: PaxaPOS
+            TZ: America/Argentina/Buenos_Aires
+
+        expose:
+            - '8080'
+
+        networks:
+            - web
+
+        healthcheck:
+            test:
+                ['CMD', 'wget', '--quiet', '--tries=1', '--spider', 'http://localhost:8080/health']
+            interval: 30s
+            timeout: 10s
+            retries: 3
+            start_period: 40s
+
+        labels:
+            - 'traefik.enable=true'
+            - 'traefik.http.routers.paxapos-documentation.rule=Host(`doc.paxapos.com`)'
+            - 'traefik.http.routers.paxapos-documentation.entrypoints=websecure'
+            - 'traefik.http.routers.paxapos-documentation.tls.certresolver=letsencrypt'
+            - 'traefik.http.routers.paxapos-documentation.middlewares=paxapos-documentation-security-headers'
+            - 'traefik.http.services.paxapos-documentation.loadbalancer.server.port=8080'
+            - 'traefik.http.middlewares.paxapos-documentation-security-headers.headers.customResponseHeaders.X-Frame-Options=DENY'
+            - 'traefik.http.middlewares.paxapos-documentation-security-headers.headers.customResponseHeaders.X-Content-Type-Options=nosniff'
+            - 'traefik.http.middlewares.paxapos-documentation-security-headers.headers.customResponseHeaders.X-XSS-Protection=0'
+            - 'traefik.http.middlewares.paxapos-documentation-security-headers.headers.stsSeconds=31536000'
+            - 'traefik.http.middlewares.paxapos-documentation-security-headers.headers.stsIncludeSubdomains=true'
+
+        security_opt:
+            - no-new-privileges:true
+
+        read_only: false
+
+        tmpfs:
+            - /tmp
+            - /var/cache/nginx
+            - /var/run
+
+networks:
+    web:
+        external: true
